@@ -13,22 +13,25 @@ class Model:
         Quindi il grafo avrà solo i nodi che appartengono almeno ad una tratta, non tutti quelli disponibili.
         :param year: anno limite fino al quale selezionare le tratte da includere.
         """
-        # TODO
+        self.G = nx.Graph()
+        tratta = DAO.get_tratte(year)
+        for t in tratta:
+            id_stazione1 = t.id_stazione1
+            id_stazione2 = t.id_stazione2
+            self.G.add_edge(id_stazione1, id_stazione2)
 
     def get_nodes(self):
-        """
-        Restituisce la lista delle stazioni presenti nel grafo.
-        :return: lista delle stazioni presenti nel grafo.
-        """
-        # TODO
+        stazioni = DAO.get_stazioni()
+        risultato = []
+
+        for stazione in stazioni:
+            if stazione.id in self.G.nodes():
+                risultato.append(stazione)
+
+        return risultato
 
     def get_num_neighbors(self, node):
-        """
-        Restituisce il grado (numero di vicini diretti) del nodo stazione.
-        :param node: una stazione (cioè un nodo del grafo)
-        :return: numero di vicini diretti del nodo indicato
-        """
-        # TODO
+        return self.G.degree(node.id)
 
     def get_num_connected_components(self):
         """
@@ -36,22 +39,62 @@ class Model:
         :return: numero di componenti connesse
         """
         # TODO
+        componenti = list(nx.connected_components(self.G))
+        numero_componenti = len(componenti)
+        return numero_componenti
 
+    def get_reachable_iterative(self, start):
+        # Creo un set delle stazioni già scoperte
+        # Inserisco subito la stazione di partenza
+        visitati = {start}
+
+        # Creo una lista delle stazioni ancora da esplorare
+        da_visitare = [start]
+
+        # Continuo finché ci sono stazioni da esplorare
+        while da_visitare:
+
+            # Prendo la prima stazione della lista e la elimino
+            stazione = da_visitare.pop()
+
+            # Esamino tutte le stazioni collegate direttamente
+            # alla stazione corrente
+            for vicino in self.G.neighbors(stazione):
+
+                # Controllo se la stazione vicina è già stata scoperta
+                if vicino not in visitati:
+                    # Segno la stazione come già scoperta
+                    visitati.add(vicino)
+
+                    # Aggiungo la stazione alla lista da esplorare
+                    da_visitare.append(vicino)
+
+        # Elimino la stazione di partenza dal risultato
+        visitati.remove(start)
+
+        # Restituisco tutte le stazioni raggiungibili
+        return visitati
+
+    def get_reachable_bfs_tree(self, start):
+        # Creo un albero BFS partendo dalla stazione iniziale
+        albero = nx.bfs_tree(self.G, start)
+
+        # Recupero tutte le stazioni presenti nell'albero
+        visitati = list(albero.nodes())
+
+        # Elimino la stazione di partenza
+        visitati.remove(start)
+
+        # Restituisco le stazioni raggiungibili
+        return visitati
     def get_reachable(self, start):
-        """
-        Deve eseguire almeno 2 delle 3 tecniche indicate nella traccia:
-        * Metodi NetworkX: `dfs_tree()`, `bfs_tree()`
-        * Algoritmo ricorsivo DFS
-        * Algoritmo iterativo
-        per ottenere l'elenco di stazioni raggiungibili da `start` e deve restituire uno degli elenchi calcolati.
-        :param start: nodo di partenza, da non considerare nell'elenco da restituire.
+        raggiungibili = self.get_reachable_iterative(start.id)
 
-        ESEMPIO
-        a = self.get_reachable_bfs_tree(start)
-        b = self.get_reachable_iterative(start)
-        b = self.get_reachable_recursive(start)
+        risultato = []
+        stazioni = self.get_nodes()
 
-        return a
-        """
+        for stazione in stazioni:
+            if stazione.id in raggiungibili:
+                risultato.append(stazione)
 
-        # TODO
+        return risultato
